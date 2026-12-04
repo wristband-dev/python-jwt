@@ -2,7 +2,7 @@ import concurrent.futures
 import re
 from unittest.mock import Mock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from wristband.python_jwt.jwks_client import JWKS_MAX_ATTEMPTS, JWKS_RETRY_DELAY_MS, JWKSClient, create_jwks_client
@@ -42,7 +42,7 @@ class TestJWKSClientConstructor:
     def test_constructor_with_null_config(self):
         """Should throw when config is None."""
         with pytest.raises(ValueError, match="A valid JWKS URI is required"):
-            JWKSClient(None)
+            JWKSClient(None)  # type: ignore[arg-type]  # None is passed on purpose to test the error
 
     def test_constructor_with_empty_jwks_uri(self):
         """Should throw when jwksUri is empty string."""
@@ -148,7 +148,7 @@ class TestJWKSClientGetSigningKey:
     def test_successful_key_retrieval(self):
         """Should fetch and return a valid signing key."""
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -171,7 +171,7 @@ class TestJWKSClientGetSigningKey:
         config = JWKSClientConfig(jwks_uri="https://test.example.com/jwks")
         client = JWKSClient(config)
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -197,7 +197,7 @@ class TestJWKSClientGetSigningKey:
         config = JWKSClientConfig(jwks_uri="https://test.example.com/jwks")
         client = JWKSClient(config)
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -229,7 +229,7 @@ class TestJWKSClientGetSigningKey:
         config = JWKSClientConfig(jwks_uri="https://test.example.com/jwks")
         client = JWKSClient(config)
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -251,7 +251,7 @@ class TestJWKSClientGetSigningKey:
 
         ec_jwks = {"keys": [{"kty": "EC", "kid": "ec-key-id", "crv": "P-256"}]}
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -273,7 +273,7 @@ class TestJWKSClientGetSigningKey:
 
         weak_jwks = {"keys": [WEAK_JWK_DICT]}
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -293,7 +293,7 @@ class TestJWKSClientGetSigningKey:
         config = JWKSClientConfig(jwks_uri="https://test.example.com/jwks")
         client = JWKSClient(config)
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -325,7 +325,7 @@ class TestJWKSClientGetSigningKey:
             ]
         }
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -350,7 +350,7 @@ class TestJWKSClientGetSigningKey:
             "keys": [{"kty": "RSA", "kid": "invalid-key-id", "n": None, "e": None}]  # None (falsy)  # None (falsy)
         }
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -381,7 +381,7 @@ class TestJWKSClientGetSigningKey:
             ]
         }
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -403,7 +403,7 @@ class TestJWKSClientNetworkRetry:
         config = JWKSClientConfig(jwks_uri="https://test.example.com/jwks")
         client = JWKSClient(config)
 
-        with patch("httpx.Client") as mock_client_class, patch("time.sleep") as mock_sleep:
+        with patch("httpx2.Client") as mock_client_class, patch("time.sleep") as mock_sleep:
 
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
@@ -412,12 +412,12 @@ class TestJWKSClientNetworkRetry:
 
             # First two attempts fail, third succeeds
             error_response1 = Mock()
-            error_response1.raise_for_status.side_effect = httpx.HTTPStatusError(
+            error_response1.raise_for_status.side_effect = httpx2.HTTPStatusError(
                 "500 Internal Server Error", request=Mock(), response=Mock()
             )
 
             error_response2 = Mock()
-            error_response2.raise_for_status.side_effect = httpx.HTTPStatusError(
+            error_response2.raise_for_status.side_effect = httpx2.HTTPStatusError(
                 "500 Internal Server Error", request=Mock(), response=Mock()
             )
 
@@ -437,7 +437,7 @@ class TestJWKSClientNetworkRetry:
         config = JWKSClientConfig(jwks_uri="https://test.example.com/jwks")
         client = JWKSClient(config)
 
-        with patch("httpx.Client") as mock_client_class, patch("time.sleep") as mock_sleep:
+        with patch("httpx2.Client") as mock_client_class, patch("time.sleep") as mock_sleep:
 
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
@@ -463,7 +463,7 @@ class TestJWKSClientCacheManagement:
         config = JWKSClientConfig(jwks_uri="https://test.example.com/jwks", cache_max_size=3)
         client = JWKSClient(config)
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -492,7 +492,7 @@ class TestJWKSClientCacheManagement:
         assert stats1["size"] == 0
         assert stats1["max_size"] == 3
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -520,7 +520,7 @@ class TestJWKSClientConcurrentRequests:
 
     def test_should_handle_concurrent_requests_for_same_key(self):
         """Should handle concurrent requests for same key."""
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -545,7 +545,7 @@ class TestJWKSClientConcurrentRequests:
 
     def test_should_handle_concurrent_requests_for_different_keys(self):
         """Should handle concurrent requests for different keys."""
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -572,7 +572,7 @@ class TestJWKSClientConcurrentRequests:
     def test_concurrent_requests_with_cache_race_condition(self):
         """Test concurrent requests with potential cache race conditions."""
         # This test verifies that concurrent requests don't cause cache corruption
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -619,7 +619,7 @@ class TestJWKSClientPEMFormattingEdgeCases:
             ]
         }
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -638,7 +638,7 @@ class TestJWKSClientPEMFormattingEdgeCases:
         """Should handle cryptography library failure during PEM conversion."""
         # Mock the RSA key creation to fail
         with (
-            patch("httpx.Client") as mock_client_class,
+            patch("httpx2.Client") as mock_client_class,
             patch("cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicNumbers") as mock_rsa_numbers,
         ):
 
@@ -669,7 +669,7 @@ class TestJWKSClientPEMFormattingEdgeCases:
             ]
         }
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -687,7 +687,7 @@ class TestJWKSClientPEMFormattingEdgeCases:
     def test_should_handle_pem_serialization_failure(self):
         """Should handle PEM serialization failure."""
         # Mock the PEM serialization to fail
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
 
             # Setup HTTP mock
             mock_client = Mock()
@@ -723,7 +723,7 @@ class TestJWKSClientPEMConversion:
 
     def test_should_produce_properly_formatted_pem(self):
         """Should produce properly formatted PEM."""
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -764,7 +764,7 @@ class TestJWKSClientPEMConversion:
             ]
         }
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -794,7 +794,7 @@ class TestJWKSClientPEMConversion:
             ]
         }
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)
@@ -834,7 +834,7 @@ class TestJWKSClientASN1EdgeCases:
 
         msb_set_jwks = {"keys": [{"kty": "RSA", "kid": "msb-set-key", "n": msb_modulus, "e": "AQAB"}]}
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client = Mock()
             mock_client.__enter__ = Mock(return_value=mock_client)
             mock_client.__exit__ = Mock(return_value=None)

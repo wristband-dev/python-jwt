@@ -41,7 +41,8 @@ class TestWristbandJwtValidatorImpl:
     def test_constructor_with_null_jwks_client(self):
         """Should throw error when jwksClient is None."""
         with pytest.raises(ValueError, match="JWKSClient must be provided to the validator"):
-            WristbandJwtValidatorImpl(None, self.valid_issuer)
+            # None is passed on purpose to test the error
+            WristbandJwtValidatorImpl(None, self.valid_issuer)  # type: ignore[arg-type]
 
     def test_constructor_with_empty_issuer(self):
         """Should throw error when issuer is empty."""
@@ -139,10 +140,13 @@ class TestWristbandJwtValidatorImpl:
         with pytest.raises(ValueError, match='Authorization header must provide "Bearer" token'):
             self.validator.extract_bearer_token("abc123")
 
-    def test_extract_bearer_token_case_sensitive_bearer(self):
-        """Should throw error for case-sensitive Bearer."""
-        with pytest.raises(ValueError, match='Authorization header must provide "Bearer" token'):
-            self.validator.extract_bearer_token("bearer abc123")
+    @pytest.mark.parametrize(
+        "header", ["bearer abc123", "BEARER abc123", "BeArEr abc123"], ids=["lowercase", "uppercase", "mixed-case"]
+    )
+    def test_extract_bearer_token_case_insensitive_bearer(self, header):
+        """Should accept any casing of the Bearer scheme (RFC 9110 Section 11.1)."""
+        assert self.validator.extract_bearer_token(header) == "abc123"
+        assert self.validator.extract_bearer_token([header]) == "abc123"
 
     def test_extract_bearer_token_bearer_without_token(self):
         """Should throw error for Bearer without token."""
@@ -157,7 +161,8 @@ class TestWristbandJwtValidatorImpl:
     # validate() Tests
     def test_validate_null_token(self):
         """Should return invalid for null token."""
-        result = self.validator.validate(None)
+        # None is passed on purpose to test the error
+        result = self.validator.validate(None)  # type: ignore[arg-type]
         assert result.is_valid is False
         assert result.error_message == "No token provided"
 
@@ -252,12 +257,90 @@ class TestWristbandJwtValidatorImpl:
         assert result.error_message == "Token not yet valid"
 
     @patch("wristband.python_jwt.validator.base64url_decode")
-    @patch("wristband.python_jwt.validator.validate_algorithm")
-    @patch("wristband.python_jwt.validator.verify_rs256_signature")
-    def test_validate_token_without_exp_claim(self, mock_verify, mock_validate_alg, mock_decode):
-        """Should pass validation for token without exp claim."""
+    def test_validate_token_without_exp_claim(self, mock_decode):
+        """Should return invalid for token without exp claim."""
         payload_without_exp = {k: v for k, v in self.valid_payload.items() if k != "exp"}
         mock_decode.side_effect = [json.dumps(self.valid_header), json.dumps(payload_without_exp)]
+
+        result = self.validator.validate("header.payload.signature")
+        assert result.is_valid is False
+        assert result.error_message == "Token has a missing or invalid exp claim"
+        self.mock_jwks_client.get_signing_key.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "exp",
+        [None, "abc", "9999999999", True, False, float("nan"), float("inf"), float("-inf"), [], {}],
+        ids=[
+            "null",
+            "string",
+            "numeric-string",
+            "true",
+            "false",
+            "nan",
+            "infinity",
+            "negative-infinity",
+            "list",
+            "object",
+        ],
+    )
+    @patch("wristband.python_jwt.validator.base64url_decode")
+    def test_validate_token_with_invalid_exp_claim(self, mock_decode, exp):
+        """Should return invalid for an exp claim that isn't a finite JSON number."""
+        invalid_payload = {**self.valid_payload, "exp": exp}
+        mock_decode.side_effect = [json.dumps(self.valid_header), json.dumps(invalid_payload)]
+
+        result = self.validator.validate("header.payload.signature")
+        assert result.is_valid is False
+        assert result.error_message == "Token has a missing or invalid exp claim"
+        self.mock_jwks_client.get_signing_key.assert_not_called()
+
+    @patch("wristband.python_jwt.validator.base64url_decode")
+    def test_validate_token_with_exp_of_zero(self, mock_decode):
+        """Should return expired for an exp of 0, not treat it as missing."""
+        zero_exp_payload = {**self.valid_payload, "exp": 0}
+        mock_decode.side_effect = [json.dumps(self.valid_header), json.dumps(zero_exp_payload)]
+
+        result = self.validator.validate("header.payload.signature")
+        assert result.is_valid is False
+        assert result.error_message == "Token has expired"
+
+    @patch("wristband.python_jwt.validator.base64url_decode")
+    @patch("wristband.python_jwt.validator.validate_algorithm")
+    @patch("wristband.python_jwt.validator.verify_rs256_signature")
+    def test_validate_token_with_decimal_exp(self, mock_verify, mock_validate_alg, mock_decode):
+        """Should accept a decimal exp, since NumericDate allows fractional seconds."""
+        decimal_exp_payload = {**self.valid_payload, "exp": time.time() + 3600.5}
+        mock_decode.side_effect = [json.dumps(self.valid_header), json.dumps(decimal_exp_payload)]
+        mock_validate_alg.return_value = True
+        mock_verify.return_value = True
+
+        result = self.validator.validate("header.payload.signature")
+        assert result.is_valid is True
+
+    @pytest.mark.parametrize(
+        "nbf",
+        ["abc", "0", True, False, float("nan"), float("inf"), [], {}],
+        ids=["string", "numeric-string", "true", "false", "nan", "infinity", "list", "object"],
+    )
+    @patch("wristband.python_jwt.validator.base64url_decode")
+    def test_validate_token_with_invalid_nbf_claim(self, mock_decode, nbf):
+        """Should return invalid for an nbf claim that is present but isn't a finite JSON number."""
+        invalid_payload = {**self.valid_payload, "nbf": nbf}
+        mock_decode.side_effect = [json.dumps(self.valid_header), json.dumps(invalid_payload)]
+
+        result = self.validator.validate("header.payload.signature")
+        assert result.is_valid is False
+        assert result.error_message == "Token has an invalid nbf claim"
+        self.mock_jwks_client.get_signing_key.assert_not_called()
+
+    @pytest.mark.parametrize("nbf", [None, 0], ids=["null", "zero"])
+    @patch("wristband.python_jwt.validator.base64url_decode")
+    @patch("wristband.python_jwt.validator.validate_algorithm")
+    @patch("wristband.python_jwt.validator.verify_rs256_signature")
+    def test_validate_token_with_null_or_zero_nbf(self, mock_verify, mock_validate_alg, mock_decode, nbf):
+        """Should accept a null nbf (treated as missing) and an nbf of 0 (a time in the past)."""
+        nbf_payload = {**self.valid_payload, "nbf": nbf}
+        mock_decode.side_effect = [json.dumps(self.valid_header), json.dumps(nbf_payload)]
         mock_validate_alg.return_value = True
         mock_verify.return_value = True
 

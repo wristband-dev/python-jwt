@@ -1,5 +1,6 @@
 import threading
 import time
+
 import pytest
 
 from wristband.python_jwt.models import CacheOptions, LRUNode
@@ -38,7 +39,7 @@ class TestLRUCache:
             CacheOptions(max_size=-1)
 
         with pytest.raises(ValueError, match="max_size must be a positive integer"):
-            CacheOptions(max_size=1.5)
+            CacheOptions(max_size=1.5)  # type: ignore[arg-type]
 
     def test_constructor_invalid_ttl(self):
         """Should throw error for invalid TTL."""
@@ -53,7 +54,7 @@ class TestLRUCache:
             CacheOptions(max_size=10, ttl=-1000)
 
         with pytest.raises(ValueError, match="ttl must be a positive integer \\(if specified\\)"):
-            CacheOptions(max_size=10, ttl=100.5)
+            CacheOptions(max_size=10, ttl=100.5)  # type: ignore[arg-type]
 
         # Valid TTL should not throw
         CacheOptions(max_size=10, ttl=100)
@@ -931,10 +932,10 @@ class TestErrorHandling:
     def test_invalid_cache_options_types(self):
         """Should handle invalid types gracefully."""
         with pytest.raises(ValueError):
-            CacheOptions(max_size="10")  # String instead of int
+            CacheOptions(max_size="10")  # type: ignore[arg-type]  # String instead of int
 
         with pytest.raises(ValueError):
-            CacheOptions(max_size=10, ttl="100")  # String TTL
+            CacheOptions(max_size=10, ttl="100")  # type: ignore[arg-type]  # String TTL
 
     def test_none_key_handling(self):
         """Should handle None keys appropriately."""
