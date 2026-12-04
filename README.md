@@ -10,7 +10,8 @@
   <p align="center">
     <b>
       <a href="https://wristband.dev">Website</a> • 
-      <a href="https://docs.wristband.dev/">Documentation</a>
+      <a href="https://docs.wristband.dev/">Documentation</a> • 
+      <a href="https://docs.wristband.dev/llms.txt">LLMs.txt</a>
     </b>
   </p>
 </div>
@@ -33,7 +34,7 @@ You can learn more about JWTs in Wristband in our documentation:
 
 ## Requirements
 
-This SDK is designed to work with Python 3.9+ and any Python framework (FastAPI, Django, Flask, etc.). It uses minimal dependencies for maximum compatibility and security.
+This SDK is designed to work with Python 3.11+ and any Python framework (FastAPI, Django, Flask, etc.). It uses minimal dependencies for maximum compatibility and security.
 
 <br/>
 
@@ -58,14 +59,14 @@ pipenv install wristband-python-jwt
 You should see the dependency added to your `requirements.txt` file:
 
 ```txt
-wristband-python-jwt==0.1.0
+wristband-python-jwt==0.2.0
 ```
 
 Or in your `pyproject.toml`:
 
 ```txt
 dependencies = [
-    "wristband-python-jwt==0.1.0",
+    "wristband-python-jwt==0.2.0",
     # ...other dependencies...
 ]
 ```
@@ -73,7 +74,7 @@ dependencies = [
 Or in your `Pipfile`:
 ```txt
 [packages]
-wristband-python-jwt = "==0.1.0"
+wristband-python-jwt = "==0.2.0"
 ```
 
 <br/>
@@ -315,6 +316,8 @@ validator = create_wristband_jwt_validator(
 
 This is used to extract the raw Bearer token from an HTTP Authorization header. It can handle various input formats and validates the Bearer scheme according to [RFC 6750](https://datatracker.ietf.org/doc/html/rfc6750).
 
+The `Bearer` scheme name is case-insensitive, so `bearer` and `BEARER` are accepted too.
+
 The function will raise an error for the following cases:
 - The Authorization header is missing
 - The Authorization header is malformed
@@ -336,10 +339,11 @@ The function will raise an error for the following cases:
 ```python
 token1 = wristband_jwt_validator.extract_bearer_token('Bearer abc123')
 token2 = wristband_jwt_validator.extract_bearer_token(['Bearer abc123'])
+token3 = wristband_jwt_validator.extract_bearer_token('bearer abc123')
 # From FastAPI request
-token3 = wristband_jwt_validator.extract_bearer_token(request.headers.get('authorization'))
+token4 = wristband_jwt_validator.extract_bearer_token(request.headers.get('authorization'))
 # From Django request
-token4 = wristband_jwt_validator.extract_bearer_token(request.META.get('HTTP_AUTHORIZATION'))
+token5 = wristband_jwt_validator.extract_bearer_token(request.META.get('HTTP_AUTHORIZATION'))
 ```
 
 **Invalid cases that raise errors:**
@@ -353,6 +357,8 @@ wristband_jwt_validator.extract_bearer_token('Bearer ')
 ### `validate(token)`
 
 Validates a JWT access token issued by Wristband. Performs comprehensive validation including format checking, signature verification, issuer validation, and expiration checks.
+
+The token must have an `exp` claim. A token is rejected when its `exp` claim is missing or isn't a number. The `nbf` claim is optional. A token is rejected when its `nbf` claim is present but isn't a number.
 
 **Parameters:**
 | Name | Type | Required | Description |

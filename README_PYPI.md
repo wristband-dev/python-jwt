@@ -4,6 +4,7 @@ Wristband provides enterprise-ready auth that is secure by default, truly multi-
 
 - Website: [Wristband Website](https://wristband.dev)
 - Documentation: [Wristband Docs](https://docs.wristband.dev/)
+- LLMs.txt: [Wristband LLMs.txt](https://docs.wristband.dev/llms.txt)
 
 For detailed setup instructions and usage guidelines, visit the project's GitHub repository.
 
@@ -12,7 +13,7 @@ For detailed setup instructions and usage guidelines, visit the project's GitHub
 
 ## Details
 
-This SDK provides secure JWT validation capabilities for applications using Wristband authentication. It is framework-agnostic and works with FastAPI, Flask, Django, and other Python web frameworks. The SDK follows OWASP security best practices and is supported for Python 3.9+. Key functionalities include:
+This SDK provides secure JWT validation capabilities for applications using Wristband authentication. It is framework-agnostic and works with FastAPI, Flask, Django, and other Python web frameworks. The SDK follows OWASP security best practices and is supported for Python 3.11+. Key functionalities include:
 
 - Extracting Bearer tokens from HTTP Authorization headers.
 - Validating JWT signatures using Wristband's JWKS endpoint.

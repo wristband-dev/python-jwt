@@ -446,12 +446,12 @@ class TestCacheOptions:
     def test_max_size_validation_float(self):
         """Should raise ValueError for float max_size."""
         with pytest.raises(ValueError, match="max_size must be a positive integer"):
-            CacheOptions(max_size=10.5)
+            CacheOptions(max_size=10.5)  # type: ignore[arg-type]
 
     def test_max_size_validation_string(self):
         """Should raise ValueError for string max_size."""
         with pytest.raises(ValueError, match="max_size must be a positive integer"):
-            CacheOptions(max_size="10")
+            CacheOptions(max_size="10")  # type: ignore[arg-type]
 
     def test_ttl_validation_zero(self):
         """Should raise ValueError for zero TTL."""
@@ -466,12 +466,12 @@ class TestCacheOptions:
     def test_ttl_validation_float(self):
         """Should raise ValueError for float TTL."""
         with pytest.raises(ValueError, match="ttl must be a positive integer \\(if specified\\)"):
-            CacheOptions(max_size=10, ttl=100.5)
+            CacheOptions(max_size=10, ttl=100.5)  # type: ignore[arg-type]
 
     def test_ttl_validation_string(self):
         """Should raise ValueError for string TTL."""
         with pytest.raises(ValueError, match="ttl must be a positive integer \\(if specified\\)"):
-            CacheOptions(max_size=10, ttl="100")
+            CacheOptions(max_size=10, ttl="100")  # type: ignore[arg-type]
 
     def test_edge_case_max_size_one(self):
         """Should accept max_size of 1."""

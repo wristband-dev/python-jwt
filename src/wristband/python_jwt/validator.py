@@ -1,4 +1,5 @@
 import json
+import math
 import time
 from typing import List, Optional, Union
 
@@ -97,7 +98,8 @@ class WristbandJwtValidatorImpl(WristbandJwtValidator):
         if not header_value or not header_value.strip():
             raise ValueError("No authorization header provided")
 
-        if not header_value.startswith("Bearer "):
+        # The auth scheme name is case-insensitive (RFC 9110 Section 11.1), so "bearer" and "BEARER" are accepted too.
+        if header_value[:7].lower() != "bearer ":
             raise ValueError('Authorization header must provide "Bearer" token')
 
         token = header_value[7:]  # Remove "Bearer " prefix
@@ -155,14 +157,25 @@ class WristbandJwtValidatorImpl(WristbandJwtValidator):
                 error_message=f"Invalid issuer. Expected {self._issuer}, got {payload.iss}",
             )
 
-        # Validate expiration
+        # Validate expiration. Wristband always issues access tokens with an exp claim, so a token without one is
+        # rejected. exp must be a JSON number (whole or decimal seconds since the epoch). bool is excluded because
+        # Python treats True and False as integers. NaN and Infinity are excluded because json.loads() accepts them
+        # even though JSON doesn't allow them. An exp of 0 is a valid number, so it counts as expired.
         current_time = int(time.time())
-        if payload.exp and current_time >= payload.exp:
+        exp = payload.exp
+        if isinstance(exp, bool) or not isinstance(exp, (int, float)) or not math.isfinite(exp):
+            return JwtValidationResult(is_valid=False, error_message="Token has a missing or invalid exp claim")
+        if current_time >= exp:
             return JwtValidationResult(is_valid=False, error_message="Token has expired")
 
-        # Validate not before
-        if payload.nbf and current_time < payload.nbf:
-            return JwtValidationResult(is_valid=False, error_message="Token not yet valid")
+        # Validate not before. nbf is optional, so a missing one is skipped. When present, it gets the same number
+        # checks as exp. "is not None" is checked instead of a falsy check, so an nbf of 0 is validated, not skipped.
+        nbf = payload.nbf
+        if nbf is not None:
+            if isinstance(nbf, bool) or not isinstance(nbf, (int, float)) or not math.isfinite(nbf):
+                return JwtValidationResult(is_valid=False, error_message="Token has an invalid nbf claim")
+            if current_time < nbf:
+                return JwtValidationResult(is_valid=False, error_message="Token not yet valid")
 
         # Get signing key and verify signature
         if not header.kid:

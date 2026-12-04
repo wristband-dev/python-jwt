@@ -1,4 +1,5 @@
 from unittest.mock import Mock, patch
+
 import pytest
 
 from wristband.python_jwt.utils.crypto import (
@@ -200,15 +201,15 @@ class TestVerifyRS256Signature:
 
     def test_input_validation_null_inputs(self):
         """Should return False for None inputs."""
-        assert verify_rs256_signature(None, "sig", "key") is False
-        assert verify_rs256_signature("data", None, "key") is False
-        assert verify_rs256_signature("data", "sig", None) is False
+        assert verify_rs256_signature(None, "sig", "key") is False  # type: ignore[arg-type]
+        assert verify_rs256_signature("data", None, "key") is False  # type: ignore[arg-type]
+        assert verify_rs256_signature("data", "sig", None) is False  # type: ignore[arg-type]
 
     def test_input_validation_non_string_inputs(self):
         """Should return False for non-string inputs."""
-        assert verify_rs256_signature(123, "sig", "key") is False
-        assert verify_rs256_signature("data", 456, "key") is False
-        assert verify_rs256_signature("data", "sig", 789) is False
+        assert verify_rs256_signature(123, "sig", "key") is False  # type: ignore[arg-type]
+        assert verify_rs256_signature("data", 456, "key") is False  # type: ignore[arg-type]
+        assert verify_rs256_signature("data", "sig", 789) is False  # type: ignore[arg-type]
 
     def test_invalid_signatures(self):
         """Should handle invalid signatures."""
@@ -360,17 +361,17 @@ class TestValidateAlgorithm:
 
     def test_type_safety_non_string_algorithm(self):
         """Should handle non-string algorithm input safely."""
-        assert validate_algorithm(None, ["RS256"]) is False
-        assert validate_algorithm(123, ["RS256"]) is False
-        assert validate_algorithm([], ["RS256"]) is False
-        assert validate_algorithm({}, ["RS256"]) is False
+        assert validate_algorithm(None, ["RS256"]) is False  # type: ignore[arg-type]
+        assert validate_algorithm(123, ["RS256"]) is False  # type: ignore[arg-type]
+        assert validate_algorithm([], ["RS256"]) is False  # type: ignore[arg-type]
+        assert validate_algorithm({}, ["RS256"]) is False  # type: ignore[arg-type]
 
     def test_type_safety_non_list_allowlist(self):
         """Should handle non-list allowlist safely."""
-        assert validate_algorithm("RS256", None) is False
-        assert validate_algorithm("RS256", "RS256") is False
-        assert validate_algorithm("RS256", 123) is False
-        assert validate_algorithm("RS256", {}) is False
+        assert validate_algorithm("RS256", None) is False  # type: ignore[arg-type]
+        assert validate_algorithm("RS256", "RS256") is False  # type: ignore[arg-type]
+        assert validate_algorithm("RS256", 123) is False  # type: ignore[arg-type]
+        assert validate_algorithm("RS256", {}) is False  # type: ignore[arg-type]
 
     def test_security_best_practices_allowlist_approach(self):
         """Should implement allowlist approach (OWASP recommendation)."""
@@ -476,7 +477,7 @@ invalid-base64-data-here
     def test_none_key_input(self):
         """Should handle None key input."""
         with pytest.raises(ValueError, match="Failed to import RSA public key"):
-            _import_rsa_public_key(None)
+            _import_rsa_public_key(None)  # type: ignore[arg-type]
 
 
 class TestIntegrationScenarios:
@@ -576,13 +577,13 @@ class TestErrorHandlingAndSecurity:
 
         # base64url_decode with non-string input should raise TypeError/ValueError
         with pytest.raises((TypeError, ValueError)):
-            base64url_decode(123)
+            base64url_decode(123)  # type: ignore[arg-type]
 
         # validate_algorithm with non-string algorithm
-        assert validate_algorithm(123, ["RS256"]) is False
+        assert validate_algorithm(123, ["RS256"]) is False  # type: ignore[arg-type]
 
         # verify_rs256_signature with non-string inputs
-        assert verify_rs256_signature(123, "sig", "key") is False
+        assert verify_rs256_signature(123, "sig", "key") is False  # type: ignore[arg-type]
 
     def test_constant_time_operations(self):
         """Should use constant-time operations where possible."""

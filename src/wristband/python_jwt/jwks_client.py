@@ -1,7 +1,7 @@
 import time
 from typing import Dict
 
-import httpx
+import httpx2
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
@@ -184,7 +184,7 @@ class JWKSClient:
         """
         for attempt in range(1, JWKS_MAX_ATTEMPTS + 1):
             try:
-                with httpx.Client(timeout=15.0) as client:
+                with httpx2.Client(timeout=15.0) as client:
                     response = client.get(self._jwks_uri)
                     response.raise_for_status()
 
